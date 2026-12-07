@@ -33,20 +33,6 @@ mongo.connectToMongoDB()
         io.on('connection', async (socket) => {
             try {
                 const db = mongo.getDb();
-                await db.collection('messages').insertOne({ 
-                    username: "System",
-                    text: `${socket.username} has joined the chat.`
-                });
-                console.log('succeeded in adding message to database');
-            } catch (e) {
-                console.error('Failed to save to db:', e);
-            }
-
-            console.log(`${socket.username} connected`);
-            io.emit('user login', `System-Alert ||| ${socket.username} joined the chat.`);
-
-            try {
-                const db = mongo.getDb();
                 const messages = await db.collection('messages')
                             .find({}, { projection: { _id: 0 } })
                             .toArray();
@@ -75,22 +61,6 @@ mongo.connectToMongoDB()
                 }
                 console.log(socket.username + msg);
                 io.emit('chat message', { username: socket.username, text: msg });
-            });
-
-            socket.on('disconnect', async () => {
-                try {
-                    const db = mongo.getDb();
-                    await db.collection('messages').insertOne({ 
-                        username: "System",
-                        text: `${socket.username} has left the chat.`
-                    });
-                    console.log('succeeded in adding message to database');
-                } catch (e) {
-                    console.error('Failed to save to db:', e);
-                }
-
-                io.emit('user login', `System: ${socket.username} has left the chat.`)
-                console.log('a user disconnected');
             });
         });
 
