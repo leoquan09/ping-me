@@ -55,7 +55,16 @@
     const input = document.getElementById('input');
     const messages = document.getElementById('messages');
 
+    const defaultTitle = 'Ping Me';
+    let unreadCount = 0;
     let username = localStorage.getItem('chat_username');
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        unreadCount = 0;
+        document.title = defaultTitle;
+      }
+    });
 
     function initChat(user) {
       displayUsername.textContent = user;
@@ -86,6 +95,12 @@
         item.appendChild(bubble);
         messages.appendChild(item);
         messages.scrollTop = messages.scrollHeight;
+
+        // Update page title if message is from someone else and tab is hidden
+        if (!isSelf && document.hidden) {
+          unreadCount++;
+          document.title = `(${unreadCount}) ${data.username}: ${data.text}`;
+        }
       });
 
       socket.on('user login', (msg) => {
