@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="icon" type="image/png" href="/chat.png">
+  <!-- Added id="favicon" for easy selection -->
+  <link id="favicon" rel="icon" type="image/png" href="/chat.png">
   <link rel="stylesheet" href="/style.css">
   <title>Ping Me</title>
 </head>
@@ -54,15 +55,34 @@
     const form = document.getElementById('form');
     const input = document.getElementById('input');
     const messages = document.getElementById('messages');
+    const favicon = document.getElementById('favicon');
 
     const defaultTitle = 'Ping Me';
+    const defaultFavicon = '/chat.png';
+    const bellFavicon = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🔔</text></svg>')}`;
+
     let unreadCount = 0;
     let username = localStorage.getItem('chat_username');
+
+    function updateFavicon(isNotification) {
+      const oldLink = document.getElementById('favicon');
+      const newLink = document.createElement('link');
+      newLink.id = 'favicon';
+      newLink.rel = 'icon';
+      newLink.type = isNotification ? 'image/svg+xml' : 'image/png';
+      newLink.href = isNotification ? bellFavicon : defaultFavicon;
+      
+      if (oldLink) {
+        oldLink.remove();
+      }
+      document.head.appendChild(newLink);
+    }
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
         unreadCount = 0;
         document.title = defaultTitle;
+        updateFavicon(false); // Reset back to /chat.png
       }
     });
 
@@ -96,10 +116,11 @@
         messages.appendChild(item);
         messages.scrollTop = messages.scrollHeight;
 
-        // Update page title if message is from someone else and tab is hidden
+        // Update page title and favicon if message is from someone else and tab is hidden
         if (!isSelf && document.hidden) {
           unreadCount++;
           document.title = `(${unreadCount}) ${data.username}: ${data.text}`;
+          updateFavicon(true); // Switch to bell emoji
         }
       });
 
