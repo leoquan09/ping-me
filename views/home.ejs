@@ -1,156 +1,66 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <!-- Added id="favicon" for easy selection -->
-  <link id="favicon" rel="icon" type="image/png" href="/chat.png">
-  <link rel="stylesheet" href="/style.css">
-  <title>Ping Me</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link id="favicon" rel="icon" type="image/png" href="/chat.png">
+    <link rel="stylesheet" href="/style.css">
+    <title>Ping Me</title>
 </head>
 <body>
 
-  <!-- Username Modal -->
-  <div id="login-modal" class="hidden">
-    <div class="modal-card">
-      <h2>Welcome to Ping Me</h2>
-      <p>Choose a permanent username to join the conversation.</p>
-      <form id="username-form">
-        <input id="username-input" type="text" placeholder="Enter username..." autocomplete="off" required />
-        <button type="submit">Join Chat</button>
-      </form>
+    <!-- Username Modal -->
+    <div id="login-modal" class="hidden">
+        <div class="modal-card">
+            <h2>Welcome to Ping Me</h2>
+            <p>Choose a permanent username to join the conversation.</p>
+            <form id="username-form">
+                <input id="username-input" type="text" placeholder="Enter username..." autocomplete="off" required />
+                <div id="modal-error"></div>
+                <button type="submit">Join Chat</button>
+            </form>
+        </div>
     </div>
-  </div>
 
-  <!-- Top Header -->
-  <header>
-    <div class="brand">
-      <div class="status-dot"></div>
-      Ping Me
+    <!-- Main App Container -->
+    <div class="app-layout">
+        <!-- Left Channel Sidebar -->
+        <aside class="sidebar">
+            <div class="workspace-header">
+                <div class="status-dot"></div>
+                Ping Me
+            </div>
+            <div class="sidebar-section-title">Channels</div>
+            <ul id="channelList"></ul>
+        </aside>
+
+        <!-- Right Chat Area -->
+        <div class="chat-main">
+            <header>
+                <h1 id="roomTitle"># general</h1>
+                <div class="user-badge">Signed in as <span id="display-username">...</span></div>
+            </header>
+
+            <p id="error_line"></p>
+
+            <!-- Chat Messages -->
+            <ul id="messages"></ul>
+
+            <!-- Message Input Form -->
+            <form id="form" action="">
+                <input id="input" placeholder="Send a message to #general..." autocomplete="off" />
+                <button type="submit">
+                    Send
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </form>
+        </div>
     </div>
-    <div class="user-badge">Signed in as <span id="display-username">...</span></div>
-  </header>
 
-  <!-- Chat Messages -->
-  <ul id="messages"></ul>
-
-  <!-- Message Input Form -->
-  <form id="form" action="">
-    <input id="input" placeholder="Type a message..." autocomplete="off" />
-    <button type="submit">
-      Send
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="22" y1="2" x2="11" y2="13"></line>
-        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-      </svg>
-    </button>
-  </form>
-
-  <script src="/socket.io/socket.io.js"></script>
-  <script>
-    const loginModal = document.getElementById('login-modal');
-    const usernameForm = document.getElementById('username-form');
-    const usernameInput = document.getElementById('username-input');
-    const displayUsername = document.getElementById('display-username');
-    const form = document.getElementById('form');
-    const input = document.getElementById('input');
-    const messages = document.getElementById('messages');
-    const favicon = document.getElementById('favicon');
-
-    const defaultTitle = 'Ping Me';
-    const defaultFavicon = '/chat.png';
-    const bellFavicon = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🔔</text></svg>')}`;
-
-    let unreadCount = 0;
-    let username = localStorage.getItem('chat_username');
-
-    function updateFavicon(isNotification) {
-      const oldLink = document.getElementById('favicon');
-      const newLink = document.createElement('link');
-      newLink.id = 'favicon';
-      newLink.rel = 'icon';
-      newLink.type = isNotification ? 'image/svg+xml' : 'image/png';
-      newLink.href = isNotification ? bellFavicon : defaultFavicon;
-      
-      if (oldLink) {
-        oldLink.remove();
-      }
-      document.head.appendChild(newLink);
-    }
-
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) {
-        unreadCount = 0;
-        document.title = defaultTitle;
-        updateFavicon(false); // Reset back to /chat.png
-      }
-    });
-
-    function initChat(user) {
-      displayUsername.textContent = user;
-      const socket = io({ auth: { username: user } });
-
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        if (input.value.trim()) {
-          socket.emit('chat message', input.value);
-          input.value = '';
-        }
-      });
-
-      socket.on('chat message', (data) => {
-        const isSelf = data.username === user;
-        const item = document.createElement('li');
-        item.className = `message ${isSelf ? 'self' : 'other'}`;
-
-        const sender = document.createElement('span');
-        sender.className = 'sender';
-        sender.textContent = isSelf ? 'You' : data.username;
-
-        const bubble = document.createElement('div');
-        bubble.className = 'bubble';
-        bubble.textContent = data.text;
-
-        item.appendChild(sender);
-        item.appendChild(bubble);
-        messages.appendChild(item);
-        messages.scrollTop = messages.scrollHeight;
-
-        // Update page title and favicon if message is from someone else and tab is hidden
-        if (!isSelf && document.hidden) {
-          unreadCount++;
-          document.title = `(${unreadCount}) ${data.username}: ${data.text}`;
-          updateFavicon(true); // Switch to bell emoji
-        }
-      });
-
-      socket.on('user login', (msg) => {
-        const item = document.createElement('li');
-        item.className = 'system-msg';
-        item.textContent = msg;
-        messages.appendChild(item);
-        messages.scrollTop = messages.scrollHeight;
-      });
-    }
-
-    if (!username || username.trim() === "" || username.trim().toLowerCase() === "system") {
-      loginModal.classList.remove('hidden');
-      usernameInput.focus();
-
-      usernameForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const chosen = usernameInput.value.trim();
-        if (chosen && chosen.toLowerCase() !== "system") {
-          username = chosen;
-          localStorage.setItem('chat_username', username);
-          loginModal.classList.add('hidden');
-          initChat(username);
-          input.focus();
-        }
-      });
-    } else {
-      initChat(username);
-    }
-  </script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/client.js"></script>
 </body>
 </html>
