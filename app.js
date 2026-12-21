@@ -82,6 +82,7 @@ mongo.connectToMongoDB()
         });
 
         io.on('connection', async (socket) => {
+            io.emit('online count', activeUsers.size);
             activeUsers.add(socket.username);
             socket.currentRoom = 1;
             socket.join('channel-1');
@@ -120,12 +121,12 @@ mongo.connectToMongoDB()
                     console.error('Failed to save to db:', e);
                 }
 
-                // Broadcast to all other users so inactive channels show unread badges
                 socket.broadcast.emit('chat message', msgDoc);
             });
 
             socket.on('disconnect', () => {
                 activeUsers.delete(socket.username);
+                io.emit('online count', activeUsers.size);
                 console.log(`User disconnected: ${socket.username}`);
             });
         });

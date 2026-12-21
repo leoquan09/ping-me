@@ -337,6 +337,17 @@ header {
     color: #868686;
 }
 
+.online-pill {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 500;
+    color: #9BB5C7;
+    background-color: #1A3C54;
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+
+
 button {
     background-color: #1264A3;
     color: #FFFFFF;

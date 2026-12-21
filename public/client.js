@@ -165,6 +165,11 @@ function initChat(user) {
         history.forEach((msg) => renderMessage(msg, user));
     });
 
+    socket.on('online count', (count) => {
+        document.getElementById('online-count').textContent = `${count} online`;
+    });
+
+
     // Send message (renders immediately on your side like iMessage)
     form.addEventListener('submit', (e) => {
         e.preventDefault();
